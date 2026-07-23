@@ -1,0 +1,87 @@
+# openpi_rollout host configuration — copy to host.yaml and edit for THIS machine.
+# Every host-specific value lives here; migrating = edit this file + sync the checkpoint.
+
+server:
+  checkpoint_dir: /home/pine/post_training/force_all_45000on199999
+  policy_config: pine_foundry_rl_a1_0708
+  host: 0.0.0.0            # server bind address
+  client_host: 127.0.0.1  # <<< set to the remote GPU box IP for off-host inference
+  port: 8001
+  guidance_scale: 1.0      # keep 1.0 == positive_conditional CFG sampling
+  xla_mem_fraction: 0.9
+
+robot:
+  ip: 192.168.1.10         # UR controller: RTDE arm + Robotiq gripper share this
+  gripper_port: 63352
+  rtde_control_frequency_hz: 100.0
+  servo_lookahead_time_s: 0.06
+  servo_gain: 400
+  linear_speed: 0.15
+  linear_acceleration: 0.04
+  angular_speed: 0.35
+  home_tcp_pose:   [0.2506, -0.2463, 0.3242, 1.1388, -2.9149, -0.0240]
+  home_joint_pose: [0.9519, -1.7670, 1.9762, -1.7274, -1.5715, -0.5454]
+  gripper_open_is_one: false   # a1_0708 = high closed
+  gripper_open_norm: 0.60      # OPEN position norm = 1 - aperture(0.40); cpu task -> 0.40
+  zero_ft_sensor: true
+
+cameras:
+  capture_fps: 15
+  policy_image_hw: [480, 640]   # trained-model contract; keep fixed
+  max_frame_age_s: 0.5
+  specs:                        # this host's three D405 serials, PINNED per role
+    - {role: external,    policy_key: observation/image,              serial: null,          width: 1280, height: 720}
+    - {role: hand,        policy_key: observation/wrist_image,        serial: null,          width: 640,  height: 480}
+    - {role: right_wrist, policy_key: observation/right_wrist_image,  serial: "409122273232", width: 640,  height: 480}
+
+teleop:
+  enabled: true
+  backend: spnav
+  translation_scale: 0.08
+  rotation_scale: 0.30
+  deadzone: 0.30
+  max_value: 500.0
+  release_grace_s: 0.05
+  gripper_buttons: true
+  axis_transform: [[0, 0, -1], [1, 0, 0], [0, 1, 0]]   # <<< re-verify signs on a new mount
+
+control:
+  success_key: r
+  failure_key: f
+  teleop_key: a
+  policy_key: s
+  pause_key: null
+  reset_on_success: true
+  reset_on_failure: true
+
+async:
+  chunk_size: 50
+  max_action_execute_horizon: 10
+  inference_trigger_remaining: 2
+  control_batch_size: 4
+  trajectory_preview_actions: 4
+  action_interval_s: 0.15
+  startup_fast_forward: true
+
+safety_filter:
+  enabled: false
+
+gripper_guard:
+  enabled: false
+
+recording:
+  formats: [lerobot, raw]
+  output_dir: ./rollouts
+  lerobot_output_dir: ./rollouts/lerobot
+  raw_output_dir: ./rollouts/raw
+  fps: 10
+  video_fps: 15
+  ffmpeg_bin: ffmpeg
+  include_force_in_state: true
+
+task:
+  preset: ram
+  prompt: "RAM"
+  reset_pose_source: config    # config | file
+  reset_pose_file: null
+  n_iterations: 200000

@@ -1,0 +1,43 @@
+[project]
+name = "openpi_rollout"
+version = "0.1.0"
+description = "Clean, portable pi0.5 post-training rollout: async chunked inference + SpaceMouse intervention + keyboard-labelled episode recording. Robot-client is self-contained (bundles openpi_client); the policy server runs on a separate GPU box."
+requires-python = ">=3.10"
+readme = "README.md"
+
+# Robot-client dependencies (single robot-client process; py3.10, NO GPU needed).
+# openpi_client is VENDORED in this repo (top-level package), so the robot host does
+# NOT need the full openpi install — only the light client deps below.
+dependencies = [
+    "numpy>=1.22,<2.0",
+    "opencv-python>=4.5",
+    "pyyaml>=6.0",
+    "pandas>=1.5",              # LeRobot parquet export
+    "pyarrow>=10",             # parquet backend
+    # --- vendored openpi_client's own deps ---
+    "websockets>=11.0",
+    "msgpack>=1.0.5",
+    "pillow>=9.0",
+    # --- hardware SDKs (install wheels matching your drivers on the robot host) ---
+    "pyrealsense2>=2.54",      # RealSense capture (needs librealsense + udev)
+    "ur-rtde>=1.5.7",          # UR arm RTDE control/receive
+    "spnav>=0.9",              # 3Dconnexion SpaceMouse (needs spacenavd daemon + libspnav)
+]
+
+[project.optional-dependencies]
+# GPU policy-server env is the (modified) openpi workspace; see docs/02_模型与权重.md.
+# Not installed on the robot host.
+server = ["jax[cuda12]==0.5.3"]
+pynput = ["pynput>=1.7"]      # optional global-hotkey backend
+
+[project.scripts]
+openpi-rollout = "openpi_rollout.client.rollout:main"
+openpi-rollout-serve = "openpi_rollout.server.serve:main"
+
+[tool.setuptools.packages.find]
+# Ships two top-level packages: the rollout code + the vendored websocket client.
+include = ["openpi_rollout*", "openpi_client*"]
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"

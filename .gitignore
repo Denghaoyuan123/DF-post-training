@@ -1,0 +1,47 @@
+# ---- model weights / checkpoints (sync separately, NEVER commit) ----
+*.pt
+*.safetensors
+*.ckpt
+*.orbax
+params/
+checkpoints/
+assets/norm_stats.json
+*_ckpt/
+ckpt_*/
+
+# ---- recorded rollout data (large; keep out of git) ----
+rollouts/
+*.mp4
+*.mkv
+*.parquet
+*.npy
+*.jsonl
+policy_rollouts_raw/
+test_data/
+inference_videos/
+
+# ---- host-specific config / secrets (only the .example is committed) ----
+configs/host.yaml
+configs/*.local.yaml
+.env
+*.secret
+wandb/
+WANDB_API_KEY*
+
+# ---- python / venv ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+build/
+dist/
+.uv/
+uv.lock
+
+# ---- editor / os ----
+.idea/
+.vscode/
+.DS_Store
+*.swp
